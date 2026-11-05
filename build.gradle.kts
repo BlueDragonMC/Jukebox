@@ -2,10 +2,10 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 plugins {
-    kotlin("jvm") version "2.4.21"
-    kotlin("kapt") version "2.4.21"
-    id("org.jetbrains.dokka-javadoc") version "2.2.0"
-    id("com.gradleup.shadow") version "9.4.2"
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.kapt)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.shadow)
     `maven-publish`
 }
 
@@ -20,13 +20,13 @@ repositories {
 }
 
 dependencies {
-    implementation(kotlin("stdlib"))
+    implementation(libs.kotlin.stdlib)
     testImplementation(kotlin("test"))
 
-    compileOnly("com.velocitypowered:velocity-api:3.5.0-SNAPSHOT")
-    kapt("com.velocitypowered:velocity-api:3.5.0-SNAPSHOT")
+    compileOnly(libs.velocity.api)
+    kapt(libs.velocity.api)
 
-    compileOnly("dev.simplix:protocolize-api:2.4.3")
+    compileOnly(libs.protocolize.api)
 }
 
 val sourcesJar by tasks.registering(Jar::class) {
@@ -96,15 +96,17 @@ publishing {
     }
 }
 
+val javaVersion = libs.versions.jvm.get().toInt()
+
 kotlin {
     jvmToolchain {
-        languageVersion.set(JavaLanguageVersion.of(25))
+        languageVersion.set(JavaLanguageVersion.of(javaVersion))
     }
 }
 
 java {
     toolchain {
-        languageVersion.set(JavaLanguageVersion.of(25))
+        languageVersion.set(JavaLanguageVersion.of(javaVersion))
     }
 }
 

@@ -1,0 +1,19 @@
+[versions]
+# @keep Used by the build script for the Java toolchain
+jvm = "25"
+kotlin = "2.4.21"
+dokka = "2.2.0"
+shadow = "9.4.2"
+velocity = "3.5.0-SNAPSHOT"
+protocolize = "2.4.3"
+
+[libraries]
+kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib", version.ref = "kotlin" }
+velocity-api = { group = "com.velocitypowered", name = "velocity-api", version.ref = "velocity" }
+protocolize-api = { group = "dev.simplix", name = "protocolize-api", version.ref = "protocolize" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-kapt = { id = "org.jetbrains.kotlin.kapt", version.ref = "kotlin" }
+dokka = { id = "org.jetbrains.dokka-javadoc", version.ref = "dokka" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
