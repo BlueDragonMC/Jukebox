@@ -5,7 +5,15 @@
 
 [![BlueDragon Logo](./favicon_64.png)](https://bluedragonmc.com)
 
-**A plugin and API for playing Note Block Studio (NBS) songs on a Velocity proxy.**
+**An NBS parser library and a Velocity plugin for playing Note Block Studio (NBS) songs on a Velocity proxy.**
+
+## Project structure
+
+This repository contains three Gradle modules:
+
+- `jukebox-core`: an NBS parser and data classes for song information.
+- `jukebox-velocity-api`: the public API of the Velocity plugin (`SongPlayer`, events, `Jukebox`).
+- `jukebox-velocity`: the Velocity plugin implementation and release fat JAR, which depends on both libraries.
 
 ## Dependencies
 
@@ -35,9 +43,9 @@ inventories ([SpigotMC page](https://www.spigotmc.org/resources/protocolize-prot
 | `/pause`  | jukebox.pause  |
 | `/resume` | jukebox.resume |
 
-## Usage as an API
+## Usage as a Library
 
-Add the following (or similar) to your build file:
+Add the following to your build file:
 
 ```kotlin
 repositories {
@@ -45,35 +53,69 @@ repositories {
 }
 
 dependencies {
-    implementation("com.bluedragonmc:jukebox:${version}")
+    implementation("com.bluedragonmc:jukebox-core:${version}")
 }
 ```
 
-Then, in your plugin class, inject the `JukeboxPlugin` instance into a variable:
+`NBSSongLoader` can read from any `InputStream`, byte array, or `Path`:
 
 ```kotlin
-import com.bluedragonmc.jukebox.JukeboxPlugin
-import com.google.inject.Inject
+import com.bluedragonmc.jukebox.nbs.NBSSongLoader
+import java.nio.file.Files
+import java.nio.file.Path
 
-// ...
+val songLoader = NBSSongLoader()
 
-@Inject
-lateinit var jukeboxPlugin: JukeboxPlugin
+// The Path overload opens and closes the stream for you.
+val song = songLoader.load(Path("my_song.nbs"))
+
+// You can also load from any InputStream, but you'll need to close the stream once you're done using the Song.
+Files.newInputStream(Path("my_song.nbs")).use { input ->
+    val songFromStream = songLoader.load("my_song.nbs", input)
+}
 ```
 
-With the `JukeboxPlugin` instance, you can get a `SongLoader` and a `SongPlayer`:
+## Usage as a Velocity Plugin API
+
+The public API for the Velocity plugin is published as `jukebox-velocity-api`. Add it to your plugin as a compile-only dependency:
 
 ```kotlin
-val songLoader = jukeboxPlugin.getSongLoader()
+repositories {
+    maven(url = "https://reposilite.bluedragonmc.com/releases")
+}
+
+dependencies {
+    compileOnly("com.bluedragonmc:jukebox-velocity-api:${version}")
+}
+```
+
+Your plugin should also declare a dependency on Jukebox so that Velocity exposes the plugin classes to your classloader:
+
+```kotlin
+@Plugin(
+    id = "my-plugin",
+    dependencies = [Dependency(id = "bluedragon-jukebox")]
+)
+```
+
+Then get the API from the proxy:
+
+```kotlin
+import com.bluedragonmc.jukebox.player.jukebox
+
+val jukebox = proxyServer.jukebox()
+val songLoader = jukebox.getSongLoader()
 
 // Your SongPlayer instance will be isolated from other plugins; see the note below for more details.
-val songPlayer = jukeboxPlugin.getSongPlayer(myPluginInstance, proxyServer)
+val songPlayer = jukebox.getSongPlayer(myPluginInstance, proxyServer)
 ```
+
+The `jukebox()` extension looks up the installed Jukebox plugin and returns its `Jukebox` API.
 
 Here is an example of what you can do with them:
 
 ```kotlin
-val mySong = songLoader.load(Path("my_song.nbs").readBytes())
+val mySong = songLoader.load(Path("my_song.nbs"))
 val player = proxyServer.getPlayer("YourUsername")
 
 // Play the song
@@ -98,6 +140,8 @@ This means that `SongPlayer` instances created via different plugins will be una
 To combat this, you will have to listen to the plugin's events (see below) and stop playing in your plugin if a song starts playing from another plugin.
 
 ## Events
+
+These events are part of the published `jukebox-velocity-api` artifact.
 
 | Event name      | Purpose                                                               |
 |-----------------|-----------------------------------------------------------------------|

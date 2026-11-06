@@ -17,15 +17,15 @@ jobs:
         uses: marvinpinto/action-automatic-releases@latest
         with:
           repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          files: build/libs/jukebox-*-all.jar
+          files: jukebox-velocity/build/libs/jukebox-velocity-*-all.jar
           automatic_release_tag: "latest"
           prerelease: true
           title: "Development Build"
-      - name: Publish library
+      - name: Publish libraries
         env:
           REPOSILITE_USERNAME: ${{ secrets.REPOSILITE_USERNAME }}
           REPOSILITE_TOKEN: ${{ secrets.REPOSILITE_TOKEN }}
         run: |
-          ./gradlew publish \
+          ./gradlew :jukebox-core:publish :jukebox-velocity-api:publish \
             -PreposiliteUsername="$REPOSILITE_USERNAME" \
             -PreposilitePassword="$REPOSILITE_TOKEN"
