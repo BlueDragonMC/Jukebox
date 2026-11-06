@@ -10,6 +10,7 @@ class SongImpl(
     override val author: String,
     override val originalAuthor: String,
     override val description: String,
+    override val vanillaInstrumentCount: Int,
     private val ticks: List<Collection<Note>?>,
 ) : Song {
     override fun getNotesAt(tick: Int): Collection<Note> {

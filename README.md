@@ -71,7 +71,7 @@ val song = songLoader.load(Path("my_song.nbs"))
 
 // You can also load from any InputStream, but you'll need to close the stream once you're done using the Song.
 Files.newInputStream(Path("my_song.nbs")).use { input ->
-    val songFromStream = songLoader.load("my_song.nbs", input)
+    val songFromStream = songLoader.load(input)
 }
 ```
 

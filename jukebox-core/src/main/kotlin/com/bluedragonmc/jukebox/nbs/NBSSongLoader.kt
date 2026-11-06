@@ -14,11 +14,12 @@ class NBSSongLoader : SongLoader {
             reader.readUnsignedShort() // The first two bytes could be 00 (new NBS format) or the length of the song (NBS classic format)
         val songLength: Short
         val version: NBSFormat
+        var vanillaInstrumentCount = 10
         if (firstBytes == 0) {
             // New OpenNBS format
-            val versionByte = reader.readByte() // the new OpenNBS format version (0-5)
+            val versionByte = reader.readByte() // the new OpenNBS format version (1-6)
             version = NBSFormat.modern(versionByte)
-            reader.readByte() // the index at which custom instruments start (vanilla instrument count)
+            vanillaInstrumentCount = reader.readUnsignedByte() // the index at which custom instruments start
             if (version >= NBSFormat.MODERN_3) {
                 songLength = reader.readShort() // song length in ticks
             } else {
@@ -104,6 +105,7 @@ class NBSSongLoader : SongLoader {
             author = author,
             originalAuthor = originalAuthor,
             description = description,
+            vanillaInstrumentCount = vanillaInstrumentCount,
             ticks = ticks
         )
     }

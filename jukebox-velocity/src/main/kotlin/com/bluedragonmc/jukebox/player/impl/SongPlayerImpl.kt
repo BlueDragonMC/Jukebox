@@ -6,6 +6,7 @@ import com.bluedragonmc.jukebox.event.SongEndEvent
 import com.bluedragonmc.jukebox.event.SongPauseEvent
 import com.bluedragonmc.jukebox.event.SongResumeEvent
 import com.bluedragonmc.jukebox.event.SongStartEvent
+import com.bluedragonmc.jukebox.nbs.NBSInstruments
 import com.bluedragonmc.jukebox.player.SongPlayer
 import com.bluedragonmc.jukebox.player.SongPlayingStatus
 import com.velocitypowered.api.proxy.Player
@@ -14,7 +15,9 @@ import com.velocitypowered.api.scheduler.ScheduledTask
 import dev.simplix.protocolize.api.Location
 import dev.simplix.protocolize.api.Protocolize
 import dev.simplix.protocolize.api.SoundCategory
-import dev.simplix.protocolize.data.Sound
+import dev.simplix.protocolize.api.player.ProtocolizePlayer
+import dev.simplix.protocolize.data.packets.NamedSoundEffect
+import dev.simplix.protocolize.data.packets.SoundEffect
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.format.NamedTextColor
 import java.time.Duration
@@ -82,37 +85,19 @@ class SongPlayerImpl(private val plugin: Any, private val proxyServer: ProxyServ
             }
 
             song.getNotesAt(tick).forEach { note ->
-                playNote(note, player)
+                playNote(note, player, song)
             }
         }.repeat(Duration.ofMillis(interval)).schedule()
         statuses[player] = SongStatusImpl(player, false, song, task, currentTick)
         proxyServer.eventManager.fireAndForget(SongStartEvent(player, song, startTimeInTicks))
     }
 
-    private val sounds = arrayOf(
-        Sound.BLOCK_NOTE_BLOCK_HARP,
-        Sound.BLOCK_NOTE_BLOCK_BASS,
-        Sound.BLOCK_NOTE_BLOCK_BASEDRUM,
-        Sound.BLOCK_NOTE_BLOCK_SNARE,
-        Sound.BLOCK_NOTE_BLOCK_HAT,
-        Sound.BLOCK_NOTE_BLOCK_GUITAR,
-        Sound.BLOCK_NOTE_BLOCK_FLUTE,
-        Sound.BLOCK_NOTE_BLOCK_BELL,
-        Sound.BLOCK_NOTE_BLOCK_CHIME,
-        Sound.BLOCK_NOTE_BLOCK_XYLOPHONE,
-        Sound.BLOCK_NOTE_BLOCK_IRON_XYLOPHONE,
-        Sound.BLOCK_NOTE_BLOCK_COW_BELL,
-        Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO,
-        Sound.BLOCK_NOTE_BLOCK_BIT,
-        Sound.BLOCK_NOTE_BLOCK_BANJO,
-        Sound.BLOCK_NOTE_BLOCK_PLING
-    )
-
-    private fun Note.getSound(): Sound {
-        return if (instrument >= sounds.size) sounds.last() else sounds[instrument.toInt()]
+    private fun Note.getSoundKey(song: Song): String {
+        return NBSInstruments.soundKey(instrument.toInt(), song.vanillaInstrumentCount)
+            ?: "minecraft:block.note_block.pling"
     }
 
-    fun playNote(note: Note, player: Player) {
+    fun playNote(note: Note, player: Player, song: Song) {
         val wrappedPlayer = Protocolize.playerProvider().player(player.uniqueId) ?: return
         val position = if (note.pan != null) {
             // 0 => 2 blocks to the right
@@ -139,10 +124,10 @@ class SongPlayerImpl(private val plugin: Any, private val proxyServer: ProxyServ
 
         try {
             val finalKey = note.key + (note.pitch ?: 0) / 100
-            wrappedPlayer.playSound(
+            playSound(
+                wrappedPlayer,
                 position,
-                note.getSound(),
-                SoundCategory.RECORDS,
+                note.getSoundKey(song),
                 (note.velocity?.toFloat() ?: 100f) / 100f,
                 2f.pow((finalKey - 45) / 12f)
             )
@@ -155,5 +140,35 @@ class SongPlayerImpl(private val plugin: Any, private val proxyServer: ProxyServ
                 )
             )
         }
+    }
+
+    private fun playSound(
+        player: ProtocolizePlayer,
+        position: Location,
+        soundKey: String,
+        volume: Float,
+        pitch: Float,
+    ) {
+        val packet: Any = if (player.protocolVersion() >= 761) { // 1.19.3
+            SoundEffect(
+                0,
+                SoundCategory.RECORDS,
+                position.x(),
+                position.y(),
+                position.z(),
+                volume,
+                pitch
+            ).resourceLocation(soundKey)
+        } else {
+            NamedSoundEffect()
+                .sound(soundKey)
+                .category(SoundCategory.RECORDS)
+                .x(position.x())
+                .y(position.y())
+                .z(position.z())
+                .volume(volume)
+                .pitch(pitch)
+        }
+        player.sendPacket(packet)
     }
 }

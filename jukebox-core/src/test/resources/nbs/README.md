@@ -14,6 +14,7 @@ These files are real `.nbs` files produced by Note Block Studio/OpenNBS, or were
 | `v5-layer-panning.nbs` | `test/nbs/layer_panning.nbs` | Modern v5 layer panning and multiline description |
 | `v5-custom-instrument.nbs` | `test/nbs/custom_instrument.nbs` | Modern v5 custom instrument section |
 | `v5-microtones.nbs` | `test/nbs/microtones_2.nbs` | Modern v5 note panning and signed fine pitch |
+| `v6-na-na.nbs` | `test/nbs/Na_na_na_na_v6.nbs` | Modern v6, including the new trumpet instruments |
 
 Only these test fixtures were copied. No source code from NBSTool is included.
 

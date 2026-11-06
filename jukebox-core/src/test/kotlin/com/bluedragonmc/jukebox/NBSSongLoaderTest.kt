@@ -28,6 +28,7 @@ class NBSSongLoaderTest {
         assertEquals("", song.description)
         assertEquals(10.0, song.tempo, 0.0001)
         assertEquals(37, song.durationInTicks)
+        assertEquals(10, song.vanillaInstrumentCount)
 
         val note = song.getNotesAt(0).single() as NBSNote
         assertEquals(6, note.instrument.toInt())
@@ -49,6 +50,7 @@ class NBSSongLoaderTest {
         assertEquals("This song is use for testing purposes", song.description)
         assertEquals(10.0, song.tempo, 0.0001)
         assertEquals(288, song.durationInTicks)
+        assertEquals(16, song.vanillaInstrumentCount)
 
         val note = song.getNotesAt(4).single() as NBSNote
         assertEquals(0, note.instrument.toInt())
@@ -147,6 +149,27 @@ class NBSSongLoaderTest {
         val lastNote = song.getNotesAt(74).single() as NBSNote
         assertEquals(16, lastNote.instrument.toInt())
         assertEquals(57, lastNote.key.toInt())
+    }
+
+    @Test
+    fun `loads modern v6 fixture with new trumpet instruments`() {
+        val song = loadFixture("v6-na-na.nbs")
+
+        assertEquals("Unknown", song.songName)
+        assertEquals("Unknown", song.author)
+        assertEquals("", song.originalAuthor)
+        assertEquals("", song.description)
+        assertEquals(6.0, song.tempo, 0.0001)
+        assertEquals(256, song.durationInTicks)
+        assertEquals(20, song.vanillaInstrumentCount)
+
+        val trumpet = song.getNotesAt(1).single() as NBSNote
+        assertEquals(16, trumpet.instrument.toInt())
+        assertEquals(48, trumpet.key.toInt())
+
+        val finalNotes = song.getNotesAt(255)
+        assertEquals(4, finalNotes.size)
+        assertTrue(finalNotes.any { (it as NBSNote).instrument.toInt() == 18 })
     }
 
     @Test

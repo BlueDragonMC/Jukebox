@@ -20,5 +20,7 @@ interface Song {
 
     val description: String
 
+    val vanillaInstrumentCount: Int
+
     fun getNotesAt(tick: Int): Collection<Note>
 }
