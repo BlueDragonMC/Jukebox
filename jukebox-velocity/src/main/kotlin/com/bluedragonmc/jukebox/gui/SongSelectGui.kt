@@ -21,7 +21,7 @@ class SongSelectGui(private val songPlayer: SongPlayer) {
     val inventory by lazy {
         val inventory = Inventory(getInventoryType())
         inventory.title(Component.text("Select Song").asChatElement())
-        for ((i, song) in JukeboxPlugin.INSTANCE.songs.withIndex()) {
+        for ([i, song] in JukeboxPlugin.INSTANCE.songs.withIndex()) {
             val itemType = ItemType.entries[ItemType.MUSIC_DISC_11.ordinal + (i % 15)]
             val stack = ItemStack(itemType)
             stack.displayName(Component.text(song.songName, NamedTextColor.WHITE).noItalic().asChatElement())
